@@ -816,6 +816,87 @@ async def generate_presentation_sync(
         raise HTTPException(status_code=500, detail="Presentation generation failed")
 
 
+@PRESENTATION_ROUTER.post("/generate-download")
+async def generate_and_download_presentation(
+    request: GeneratePresentationRequest,
+    sql_session: AsyncSession = Depends(get_async_session),
+):
+    """
+    Generate a presentation and return the exported file bytes directly.
+
+    Unlike /generate which returns a JSON with a file path, this endpoint
+    returns the PPTX/PDF bytes in the response body and cleans up all
+    server-side state (DB records, exported files, images) afterwards.
+
+    Designed for external integrations that treat presenton as a stateless
+    render service.
+    """
+    presentation_id = None
+    export_path = None
+    try:
+        (presentation_id,) = await check_if_api_request_is_valid(request, sql_session)
+        result = await generate_presentation_handler(
+            request, presentation_id, None, sql_session
+        )
+
+        export_path = result.path
+        if not export_path or not os.path.isfile(export_path):
+            raise HTTPException(
+                status_code=500, detail="Export file not found after generation"
+            )
+
+        # Read file into memory before cleanup
+        with open(export_path, "rb") as f:
+            file_bytes = f.read()
+
+        filename = os.path.basename(export_path)
+        media_type = (
+            "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+            if filename.endswith(".pptx")
+            else "application/pdf"
+        )
+
+        from fastapi.responses import Response
+
+        return Response(
+            content=file_bytes,
+            media_type=media_type,
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+
+    except HTTPException:
+        raise
+    except Exception:
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail="Presentation generation failed")
+    finally:
+        # Clean up: delete exported file, presentation images, and DB records
+        try:
+            if export_path and os.path.isfile(export_path):
+                os.remove(export_path)
+        except OSError:
+            pass
+
+        if presentation_id:
+            try:
+                # Delete generated images for this presentation
+                images_dir = os.path.join(get_images_directory(), str(presentation_id))
+                if os.path.isdir(images_dir):
+                    import shutil
+                    shutil.rmtree(images_dir, ignore_errors=True)
+            except Exception:
+                pass
+
+            try:
+                # Delete DB records (presentation + slides cascade)
+                presentation = await sql_session.get(PresentationModel, presentation_id)
+                if presentation:
+                    await sql_session.delete(presentation)
+                    await sql_session.commit()
+            except Exception:
+                pass
+
+
 @PRESENTATION_ROUTER.post(
     "/generate/async", response_model=AsyncPresentationGenerationTaskModel
 )
