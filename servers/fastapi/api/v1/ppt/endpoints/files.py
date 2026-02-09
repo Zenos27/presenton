@@ -1,13 +1,15 @@
 from http.client import HTTPException
 import os
 from typing import Annotated, List, Optional
-from fastapi import APIRouter, Body, File, UploadFile
+from fastapi import APIRouter, Body, File, Query, UploadFile
+from fastapi.responses import FileResponse
 
 from constants.documents import UPLOAD_ACCEPTED_FILE_TYPES
 from models.decomposed_file_info import DecomposedFileInfo
 from services.temp_file_service import TEMP_FILE_SERVICE
 from services.documents_loader import DocumentsLoader
 import uuid
+from utils.get_env import get_app_data_directory_env
 from utils.validators import validate_files
 
 FILES_ROUTER = APIRouter(prefix="/files", tags=["Files"])
@@ -85,3 +87,27 @@ async def update_files(
         f.write(await file.read())
 
     return {"message": "File updated successfully"}
+
+
+@FILES_ROUTER.get("/download")
+async def download_file(path: Annotated[str, Query(description="Absolute path to the file to download")]):
+    """Download a file by its absolute path. Path must be under the app_data directory."""
+    app_data_dir = get_app_data_directory_env()
+    if not app_data_dir:
+        raise HTTPException(500, "APP_DATA_DIRECTORY is not configured")
+
+    # Resolve both paths to prevent directory traversal
+    resolved_path = os.path.realpath(path)
+    resolved_app_data = os.path.realpath(app_data_dir)
+
+    if not resolved_path.startswith(resolved_app_data + os.sep) and resolved_path != resolved_app_data:
+        raise HTTPException(403, "Access denied: path is outside app_data directory")
+
+    if not os.path.isfile(resolved_path):
+        raise HTTPException(404, "File not found")
+
+    return FileResponse(
+        resolved_path,
+        filename=os.path.basename(resolved_path),
+        media_type="application/octet-stream",
+    )
