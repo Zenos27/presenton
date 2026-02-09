@@ -96,6 +96,11 @@ export const LLM_PROVIDERS: Record<string, LLMProviderOption> = {
     label: "OpenAI",
     description: "OpenAI's latest text generation model",
   },
+  azure_openai: {
+    value: "azure_openai",
+    label: "Azure OpenAI",
+    description: "OpenAI models hosted on Microsoft Azure",
+  },
   google: {
     value: "google",
     label: "Google",

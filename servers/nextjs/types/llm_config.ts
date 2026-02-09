@@ -5,6 +5,12 @@ export interface LLMConfig {
   OPENAI_API_KEY?: string;
   OPENAI_MODEL?: string;
 
+  // Azure OpenAI
+  AZURE_OPENAI_API_KEY?: string;
+  AZURE_OPENAI_ENDPOINT?: string;
+  AZURE_OPENAI_DEPLOYMENT?: string;
+  AZURE_OPENAI_API_VERSION?: string;
+
   // Google
   GOOGLE_API_KEY?: string;
   GOOGLE_MODEL?: string;

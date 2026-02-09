@@ -49,6 +49,22 @@ def get_openai_model_env():
     return os.getenv("OPENAI_MODEL")
 
 
+def get_azure_openai_api_key_env():
+    return os.getenv("AZURE_OPENAI_API_KEY")
+
+
+def get_azure_openai_endpoint_env():
+    return os.getenv("AZURE_OPENAI_ENDPOINT")
+
+
+def get_azure_openai_deployment_env():
+    return os.getenv("AZURE_OPENAI_DEPLOYMENT")
+
+
+def get_azure_openai_api_version_env():
+    return os.getenv("AZURE_OPENAI_API_VERSION")
+
+
 def get_google_api_key_env():
     return os.getenv("GOOGLE_API_KEY")
 

@@ -30,6 +30,10 @@ export const updateLLMConfig = (
   const fieldMappings: Record<string, keyof LLMConfig> = {
     openai_api_key: "OPENAI_API_KEY",
     openai_model: "OPENAI_MODEL",
+    azure_openai_api_key: "AZURE_OPENAI_API_KEY",
+    azure_openai_endpoint: "AZURE_OPENAI_ENDPOINT",
+    azure_openai_deployment: "AZURE_OPENAI_DEPLOYMENT",
+    azure_openai_api_version: "AZURE_OPENAI_API_VERSION",
     google_api_key: "GOOGLE_API_KEY",
     google_model: "GOOGLE_MODEL",
     anthropic_api_key: "ANTHROPIC_API_KEY",
@@ -72,8 +76,8 @@ export const changeProvider = (
   const newConfig = { ...currentConfig, LLM: provider };
 
   // Auto Select appropriate image provider based on the text models
-  if (provider === "openai") {
-    newConfig.IMAGE_PROVIDER = "gpt-image-1.5";
+  if (provider === "openai" || provider === "azure_openai") {
+    newConfig.IMAGE_PROVIDER = "pexels";
   } else if (provider === "google") {
     newConfig.IMAGE_PROVIDER = "gemini_flash";
   } else {

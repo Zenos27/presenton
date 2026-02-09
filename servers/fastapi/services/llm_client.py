@@ -3,7 +3,7 @@ import dirtyjson
 import json
 from typing import AsyncGenerator, List, Optional
 from fastapi import HTTPException
-from openai import AsyncOpenAI
+from openai import AsyncAzureOpenAI, AsyncOpenAI
 from openai.types.chat.chat_completion_chunk import (
     ChatCompletionChunk as OpenAIChatCompletionChunk,
 )
@@ -44,6 +44,10 @@ from utils.async_iterator import iterator_to_async
 from utils.dummy_functions import do_nothing_async
 from utils.get_env import (
     get_anthropic_api_key_env,
+    get_azure_openai_api_key_env,
+    get_azure_openai_api_version_env,
+    get_azure_openai_deployment_env,
+    get_azure_openai_endpoint_env,
     get_custom_llm_api_key_env,
     get_custom_llm_url_env,
     get_disable_thinking_env,
@@ -76,9 +80,10 @@ class LLMClient:
 
     # ? Web Grounding
     def enable_web_grounding(self) -> bool:
-        if (
-            self.llm_provider == LLMProvider.OLLAMA
-            or self.llm_provider == LLMProvider.CUSTOM
+        if self.llm_provider in (
+            LLMProvider.OLLAMA,
+            LLMProvider.CUSTOM,
+            LLMProvider.AZURE_OPENAI,
         ):
             return False
         return parse_bool_or_none(get_web_grounding_env()) or False
@@ -92,6 +97,8 @@ class LLMClient:
         match self.llm_provider:
             case LLMProvider.OPENAI:
                 return self._get_openai_client()
+            case LLMProvider.AZURE_OPENAI:
+                return self._get_azure_openai_client()
             case LLMProvider.GOOGLE:
                 return self._get_google_client()
             case LLMProvider.ANTHROPIC:
@@ -103,7 +110,7 @@ class LLMClient:
             case _:
                 raise HTTPException(
                     status_code=400,
-                    detail="LLM Provider must be either openai, google, anthropic, ollama, or custom",
+                    detail="LLM Provider must be either openai, azure_openai, google, anthropic, ollama, or custom",
                 )
 
     def _get_openai_client(self):
@@ -113,6 +120,25 @@ class LLMClient:
                 detail="OpenAI API Key is not set",
             )
         return AsyncOpenAI()
+
+    def _get_azure_openai_client(self):
+        from constants.llm import DEFAULT_AZURE_OPENAI_API_VERSION
+
+        api_key = get_azure_openai_api_key_env()
+        endpoint = get_azure_openai_endpoint_env()
+        if not api_key or not endpoint:
+            raise HTTPException(
+                status_code=400,
+                detail="Azure OpenAI API Key and Endpoint must be set",
+            )
+        api_version = (
+            get_azure_openai_api_version_env() or DEFAULT_AZURE_OPENAI_API_VERSION
+        )
+        return AsyncAzureOpenAI(
+            api_key=api_key,
+            api_version=api_version,
+            azure_endpoint=endpoint.rstrip("/"),
+        )
 
     def _get_google_client(self):
         if not get_google_api_key_env():
@@ -412,7 +438,7 @@ class LLMClient:
 
         content = None
         match self.llm_provider:
-            case LLMProvider.OPENAI:
+            case LLMProvider.OPENAI | LLMProvider.AZURE_OPENAI:
                 content = await self._generate_openai(
                     model=model,
                     messages=messages,
@@ -786,7 +812,7 @@ class LLMClient:
 
         content = None
         match self.llm_provider:
-            case LLMProvider.OPENAI:
+            case LLMProvider.OPENAI | LLMProvider.AZURE_OPENAI:
                 content = await self._generate_openai_structured(
                     model=model,
                     messages=messages,
@@ -1105,7 +1131,7 @@ class LLMClient:
         parsed_tools = self.tool_calls_handler.parse_tools(tools)
 
         match self.llm_provider:
-            case LLMProvider.OPENAI:
+            case LLMProvider.OPENAI | LLMProvider.AZURE_OPENAI:
                 return self._stream_openai(
                     model=model,
                     messages=messages,
@@ -1529,7 +1555,7 @@ class LLMClient:
         parsed_tools = self.tool_calls_handler.parse_tools(tools)
 
         match self.llm_provider:
-            case LLMProvider.OPENAI:
+            case LLMProvider.OPENAI | LLMProvider.AZURE_OPENAI:
                 return self._stream_openai_structured(
                     model=model,
                     messages=messages,

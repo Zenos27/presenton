@@ -9,6 +9,12 @@ class UserConfig(BaseModel):
     OPENAI_API_KEY: Optional[str] = None
     OPENAI_MODEL: Optional[str] = None
 
+    # Azure OpenAI
+    AZURE_OPENAI_API_KEY: Optional[str] = None
+    AZURE_OPENAI_ENDPOINT: Optional[str] = None
+    AZURE_OPENAI_DEPLOYMENT: Optional[str] = None
+    AZURE_OPENAI_API_VERSION: Optional[str] = None
+
     # Google
     GOOGLE_API_KEY: Optional[str] = None
     GOOGLE_MODEL: Optional[str] = None

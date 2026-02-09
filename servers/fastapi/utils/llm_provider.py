@@ -8,6 +8,7 @@ from constants.llm import (
 from enums.llm_provider import LLMProvider
 from utils.get_env import (
     get_anthropic_model_env,
+    get_azure_openai_deployment_env,
     get_custom_model_env,
     get_google_model_env,
     get_llm_provider_env,
@@ -22,12 +23,16 @@ def get_llm_provider():
     except:
         raise HTTPException(
             status_code=500,
-            detail=f"Invalid LLM provider. Please select one of: openai, google, anthropic, ollama, custom",
+            detail=f"Invalid LLM provider. Please select one of: openai, azure_openai, google, anthropic, ollama, custom",
         )
 
 
 def is_openai_selected():
     return get_llm_provider() == LLMProvider.OPENAI
+
+
+def is_azure_openai_selected():
+    return get_llm_provider() == LLMProvider.AZURE_OPENAI
 
 
 def is_google_selected():
@@ -50,6 +55,8 @@ def get_model():
     selected_llm = get_llm_provider()
     if selected_llm == LLMProvider.OPENAI:
         return get_openai_model_env() or DEFAULT_OPENAI_MODEL
+    elif selected_llm == LLMProvider.AZURE_OPENAI:
+        return get_azure_openai_deployment_env()
     elif selected_llm == LLMProvider.GOOGLE:
         return get_google_model_env() or DEFAULT_GOOGLE_MODEL
     elif selected_llm == LLMProvider.ANTHROPIC:
@@ -61,5 +68,5 @@ def get_model():
     else:
         raise HTTPException(
             status_code=500,
-            detail=f"Invalid LLM provider. Please select one of: openai, google, anthropic, ollama, custom",
+            detail=f"Invalid LLM provider. Please select one of: openai, azure_openai, google, anthropic, ollama, custom",
         )

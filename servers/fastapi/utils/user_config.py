@@ -5,6 +5,10 @@ from models.user_config import UserConfig
 from utils.get_env import (
     get_anthropic_api_key_env,
     get_anthropic_model_env,
+    get_azure_openai_api_key_env,
+    get_azure_openai_api_version_env,
+    get_azure_openai_deployment_env,
+    get_azure_openai_endpoint_env,
     get_comfyui_url_env,
     get_comfyui_workflow_env,
     get_custom_llm_api_key_env,
@@ -33,6 +37,10 @@ from utils.parsers import parse_bool_or_none
 from utils.set_env import (
     set_anthropic_api_key_env,
     set_anthropic_model_env,
+    set_azure_openai_api_key_env,
+    set_azure_openai_api_version_env,
+    set_azure_openai_deployment_env,
+    set_azure_openai_endpoint_env,
     set_comfyui_url_env,
     set_comfyui_workflow_env,
     set_custom_llm_api_key_env,
@@ -74,6 +82,14 @@ def get_user_config():
         LLM=existing_config.LLM or get_llm_provider_env(),
         OPENAI_API_KEY=existing_config.OPENAI_API_KEY or get_openai_api_key_env(),
         OPENAI_MODEL=existing_config.OPENAI_MODEL or get_openai_model_env(),
+        AZURE_OPENAI_API_KEY=existing_config.AZURE_OPENAI_API_KEY
+        or get_azure_openai_api_key_env(),
+        AZURE_OPENAI_ENDPOINT=existing_config.AZURE_OPENAI_ENDPOINT
+        or get_azure_openai_endpoint_env(),
+        AZURE_OPENAI_DEPLOYMENT=existing_config.AZURE_OPENAI_DEPLOYMENT
+        or get_azure_openai_deployment_env(),
+        AZURE_OPENAI_API_VERSION=existing_config.AZURE_OPENAI_API_VERSION
+        or get_azure_openai_api_version_env(),
         GOOGLE_API_KEY=existing_config.GOOGLE_API_KEY or get_google_api_key_env(),
         GOOGLE_MODEL=existing_config.GOOGLE_MODEL or get_google_model_env(),
         ANTHROPIC_API_KEY=existing_config.ANTHROPIC_API_KEY
@@ -129,6 +145,14 @@ def update_env_with_user_config():
         set_openai_api_key_env(user_config.OPENAI_API_KEY)
     if user_config.OPENAI_MODEL:
         set_openai_model_env(user_config.OPENAI_MODEL)
+    if user_config.AZURE_OPENAI_API_KEY:
+        set_azure_openai_api_key_env(user_config.AZURE_OPENAI_API_KEY)
+    if user_config.AZURE_OPENAI_ENDPOINT:
+        set_azure_openai_endpoint_env(user_config.AZURE_OPENAI_ENDPOINT)
+    if user_config.AZURE_OPENAI_DEPLOYMENT:
+        set_azure_openai_deployment_env(user_config.AZURE_OPENAI_DEPLOYMENT)
+    if user_config.AZURE_OPENAI_API_VERSION:
+        set_azure_openai_api_version_env(user_config.AZURE_OPENAI_API_VERSION)
     if user_config.GOOGLE_API_KEY:
         set_google_api_key_env(user_config.GOOGLE_API_KEY)
     if user_config.GOOGLE_MODEL:
